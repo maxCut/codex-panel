@@ -8,20 +8,24 @@ This is an unofficial launcher for the Microsoft Store **ChatGPT / Codex desktop
 
 1. Install Python 3.10 or newer for Windows, including the Python launcher. No pip packages are required.
 2. Download the repository and extract it, or clone it with Git.
-3. Save work and fully quit ChatGPT / Codex, including the notification area. Closing just the window can leave it running.
-4. Double-click **Codex Panel.pyw**. For a desktop shortcut, make a shortcut to that file.
+3. Save your work and finish any running terminal commands. Restarting can interrupt active tasks.
+4. Double-click **Codex Panel.pyw**. If the desktop app is running, the launcher asks Windows to quit it, checks that it has exited, then reopens it with the panel. If it is closed, the launcher starts it directly.
 
-Alternatively, run this in the project directory and leave the launcher running.
+The launcher uses [Windows Restart Manager](https://learn.microsoft.com/en-us/windows/win32/api/restartmanager/nf-restartmanager-rmshutdown) for the current session's main desktop process, including when it is in the tray. It avoids separate test profiles and CLI processes. If the app declines to exit or stays open, the launcher stops and shows an error. It does not force a shutdown.
+
+For the same behavior from a terminal, run this in the project directory and leave the launcher running.
 
 ```powershell
-py -3 panel.py
+py -3 panel.py --restart
 ```
+
+Omit `--restart` if you prefer to quit the desktop app yourself.
 
 The launcher requests a terminal when a local chat becomes active. It waits for the chat composer, retries briefly while the app loads, then stops. If you close the terminal it stays closed for that visit. Switching away and back starts a new visit. If automatic opening misses a chat, use the app's **Open Terminal** command (normally Ctrl+J).
 
 - Drag the divider or focus it and use the up and down arrow keys. Hold Shift for larger steps.
 - Double-click the divider or press Enter while it has focus to reset the height.
-- Run `py -3 panel.py --manual` to keep the layout change without automatic opening.
+- Run `py -3 panel.py --restart --manual` to keep the layout change without automatic opening.
 - Use split view if the app is configured to show tabs in full view.
 
 ## What changes
@@ -43,7 +47,7 @@ py -3 -m unittest discover -s tests -v
 py -3 panel.py --check
 ```
 
-The first command tests the pipe protocol and window selection. The second launches the installed desktop renderer in a disposable profile and uses simulated chat and terminal elements. It checks sizing, tab changes, manual close, automatic requests across chats and cleanup. No account or shell is required. It does not verify opening a real signed-in terminal.
+The first command tests the pipe protocol, window selection and restart sequence without opening or closing a real app. The second launches the installed desktop renderer in a disposable profile and uses simulated chat and terminal elements. It checks sizing, tab changes, manual close, automatic requests across chats and cleanup. No account or shell is required. It does not verify opening a real signed-in terminal.
 
 For a live check, open two local chats in succession. In each, confirm that the terminal appears below the chat. Resize it, open a file and return to the terminal. Close it and check that it stays closed until the next visit. Finally, quit and launch normally to confirm the original layout.
 

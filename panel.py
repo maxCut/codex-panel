@@ -12,6 +12,8 @@ import threading
 import time
 from urllib.parse import urlsplit
 
+from restart import quit_desktop
+
 HERE = Path(__file__).resolve().parent
 QUIT_HINT = "Quit ChatGPT / Codex completely (including the tray), then start Codex Panel again."
 
@@ -165,8 +167,10 @@ def program(check, auto):
     })()""" % (json.dumps(css), panel, action)
 
 
-def run(exe, auto, temp=None):
+def run(exe, auto, temp=None, *, restart=False):
     script = program(bool(temp), auto)
+    if restart and temp is None:
+        quit_desktop(exe)
     app = Desktop(exe, temp)
     installed = False
     try:
@@ -195,7 +199,7 @@ def run(exe, auto, temp=None):
         if temp or not installed:
             raise RuntimeError(QUIT_HINT) from None
     finally:
-        # Never quit a user's regular app or close a running terminal.
+        # Only the disposable test profile needs shutdown on launcher exit.
         if temp and app.process.poll() is None:
             try:
                 app.call("Browser.close")
@@ -213,7 +217,9 @@ def run(exe, auto, temp=None):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--manual", action="store_true", help="dock terminals without auto-opening")
-    parser.add_argument("--check", action="store_true", help="run an isolated renderer smoke test")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--restart", action="store_true", help="quit the desktop app before launching")
+    mode.add_argument("--check", action="store_true", help="run an isolated renderer smoke test")
     args = parser.parse_args(argv)
     if sys.platform != "win32":
         raise RuntimeError("Codex Panel requires Windows.")
@@ -222,7 +228,7 @@ def main(argv=None):
         with tempfile.TemporaryDirectory(prefix="codex-panel-", ignore_cleanup_errors=True) as temp:
             run(exe, False, temp)
     else:
-        run(exe, not args.manual)
+        run(exe, not args.manual, restart=args.restart)
 
 
 if __name__ == "__main__":
