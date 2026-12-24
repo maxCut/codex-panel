@@ -23,6 +23,8 @@ Omit `--restart` if you prefer to quit the desktop app yourself.
 
 The launcher requests a terminal when a local chat becomes active. It waits for the chat composer, retries briefly while the app loads, then stops. If you close the terminal it stays closed for that visit. Switching away and back starts a new visit. If automatic opening misses a chat, use the app's **Open Terminal** command (normally Ctrl+J).
 
+- Use **Minimize** (−) at the top right of the terminal to collapse it to a bar. **Maximize** (□) fills the chat workspace. Neither closes the terminal.
+- Click **Restore** (overlapping squares) in the same spot to return to your previous height.
 - Drag the divider or focus it and use the up and down arrow keys. Hold Shift for larger steps.
 - Double-click the divider or press Enter while it has focus to reset the height.
 - Run `py -3 panel.py --restart --manual` to keep the layout change without automatic opening.
@@ -47,7 +49,7 @@ py -3 -m unittest discover -s tests -v
 py -3 panel.py --check
 ```
 
-The first command tests the pipe protocol, window selection and restart sequence without opening or closing a real app. The second launches the installed desktop renderer in a disposable profile and uses simulated chat and terminal elements. It checks sizing, tab changes, manual close, automatic requests across chats and cleanup. No account or shell is required. It does not verify opening a real signed-in terminal.
+The first command tests the pipe protocol, window selection and restart sequence without opening or closing a real app. The second launches the installed desktop renderer in a disposable profile and uses simulated chat and terminal elements. It checks sizing, minimize, maximize, restore, tab changes, manual close, automatic requests across chats and cleanup. No account or shell is required. It does not verify opening a real signed-in terminal.
 
 For a live check, open two local chats in succession. In each, confirm that the terminal appears below the chat. Resize it, open a file and return to the terminal. Close it and check that it stays closed until the next visit. Finally, quit and launch normally to confirm the original layout.
 

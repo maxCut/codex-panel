@@ -43,18 +43,23 @@ function installDock(root, css, automatic, options = {}) {
 
   function unmount() {
     if (!current) return;
-    const { row, pane, grip, resize } = current;
+    const { row, pane, bar, resize } = current;
     resize.disconnect();
-    grip.remove();
+    bar.remove();
     pane.removeAttribute('data-cp-terminal');
     row.removeAttribute('data-cp-stack');
     row.style.removeProperty('--cp-size');
     current = null;
   }
 
-  function mount(row, pane) {
-    if (current?.pane === pane && current.row === row && current.grip.isConnected) return;
+  function mount(row, pane, tabId) {
+    if (current?.pane === pane && current.row === row &&
+        current.tabId === tabId && current.bar.isConnected) return;
     unmount();
+    const bar = doc.createElement('div');
+    bar.setAttribute('data-cp-bar', '');
+    const caption = doc.createElement('span');
+    caption.textContent = 'Terminal';
     const grip = doc.createElement('div');
     grip.setAttribute('data-cp-grip', '');
     grip.setAttribute('role', 'separator');
@@ -62,9 +67,32 @@ function installDock(root, css, automatic, options = {}) {
     grip.setAttribute('aria-label', 'Terminal height');
     grip.title = 'Drag to resize terminal · Double-click to reset';
     grip.tabIndex = 0;
-    row.setAttribute('data-cp-stack', '');
     pane.setAttribute('data-cp-terminal', '');
-    row.append(grip);
+
+    function control(mode) {
+      const button = doc.createElement('button');
+      button.type = 'button';
+      button.dataset.cpControl = mode;
+      button.onclick = () => setMode(row.dataset.cpStack === mode ? 'normal' : mode);
+      return button;
+    }
+    const minimize = control('minimize');
+    const maximize = control('maximize');
+    function setMode(mode) {
+      row.dataset.cpStack = mode;
+      grip.hidden = mode !== 'normal';
+      caption.hidden = !grip.hidden;
+      for (const button of [minimize, maximize]) {
+        const action = button.dataset.cpControl === mode ? 'restore' : button.dataset.cpControl;
+        const label = action[0].toUpperCase() + action.slice(1) + ' terminal';
+        button.dataset.cpIcon = action;
+        button.title = label;
+        button.setAttribute('aria-label', label);
+      }
+    }
+    setMode('normal');
+    bar.append(grip, caption, minimize, maximize);
+    row.append(bar);
     const size = () => Number(grip.getAttribute('aria-valuenow'));
     const change = (height, save = false) => setHeight(row, grip, height, save);
     let drag = null;
@@ -93,7 +121,7 @@ function installDock(root, css, automatic, options = {}) {
       change(sizes[event.key], true);
     };
     const resize = new win.ResizeObserver(() => { if (!drag) change(preferred); });
-    current = { row, pane, grip, resize };
+    current = { row, pane, bar, tabId, resize };
     resize.observe(row);
     change(preferred);
   }
@@ -110,7 +138,7 @@ function installDock(root, css, automatic, options = {}) {
     const row = main.parentElement;
     const pane = firstVisible(row, 'aside[data-app-shell-focus-area="right-panel"]');
     const terminal = pane && firstVisible(pane, '[role="tabpanel"][data-tab-id^="terminal:"]');
-    if (terminal) mount(row, pane);
+    if (terminal) mount(row, pane, terminal.dataset.tabId);
     else unmount();
     if (!automatic) return;
 

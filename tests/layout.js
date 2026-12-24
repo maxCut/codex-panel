@@ -60,8 +60,53 @@ try {
   check(near(rect(pane).height, height + 12) && values.size === 1,
     'resize and remember ' + JSON.stringify({ height, after: rect(pane).height,
       size: grip.getAttribute('aria-valuenow'), saved: values.size }));
+  const bar = root.querySelector('[data-cp-bar]');
+  const minimize = bar.querySelector('[data-cp-control="minimize"]');
+  const maximize = bar.querySelector('[data-cp-control="maximize"]');
+  const saved = values.get('codex-panel.height');
+  check(minimize.title === 'Minimize terminal' && maximize.title === 'Maximize terminal' &&
+    rect(minimize).right <= rect(maximize).left && rect(maximize).right <= rect(row).right &&
+    rect(row).right - rect(maximize).right < 10 && near(rect(bar).bottom, rect(pane).top),
+    'controls sit at the upper right without covering the terminal');
+  // Fit the controls into the test viewport for actual pointer hit testing.
+  row.style.width = Math.min(1000, window.innerWidth - 32) + 'px';
+  row.style.height = Math.min(720, window.innerHeight - 32) + 'px';
+  for (const button of [minimize, maximize]) {
+    const bounds = rect(button);
+    check(root.elementFromPoint(bounds.left + bounds.width / 2, bounds.top + bounds.height / 2) === button,
+      button.title + ' is clickable above the resize handle');
+  }
+  row.style.width = '1000px';
+  row.style.height = '720px';
+  minimize.click();
+  dock.inspect(700);
+  check(getComputedStyle(pane).visibility === 'hidden' && grip.hidden &&
+    near(rect(main).height + rect(bar).height, rect(row).height) &&
+    minimize.getAttribute('aria-label') === 'Restore terminal', 'minimize leaves a restore bar');
+  minimize.click();
+  check(near(rect(pane).height, height + 12) && !grip.hidden, 'restore from minimized');
+  maximize.click();
+  dock.inspect(720);
+  check(getComputedStyle(main).visibility === 'hidden' && grip.hidden &&
+    near(rect(pane).height + rect(bar).height, rect(row).height) &&
+    maximize.title === 'Restore terminal', 'maximize uses the workspace');
+  row.style.height = '600px';
+  check(near(rect(pane).height + rect(bar).height, 600), 'maximized follows the window');
+  row.style.height = '720px';
+  maximize.click();
+  check(near(rect(pane).height, height + 12) && getComputedStyle(main).visibility === 'visible',
+    'restore from maximized');
+  minimize.click();
+  maximize.click();
+  dock.inspect(740);
+  check(getComputedStyle(pane).visibility === 'visible' && maximize.title === 'Restore terminal' &&
+    values.get('codex-panel.height') === saved && requests === 1 &&
+    root.querySelectorAll('[data-cp-bar]').length === 1 && tab.isConnected,
+    'switch modes without changing saved size or reopening the terminal');
   tab.dataset.tabId = 'file:sample';
   dock.inspect(800);
+  check(!bar.isConnected && getComputedStyle(main).visibility === 'visible',
+    'file selection removes the controls and restores chat');
   dock.inspect(4200);
   check(near(rect(pane).width, 400) && near(rect(frame).width, 600) && requests === 1,
     'file tab gets the original layout');
@@ -109,8 +154,16 @@ try {
   dock.inspect(39000);
   check(near(rect(tab).width, 580) && rect(main).height > 130,
     'compact layout ' + JSON.stringify({ width: rect(tab).width, height: rect(main).height }));
+  root.querySelector('[data-cp-control="minimize"]').click();
+  dock.inspect(40000);
+  tab.dataset.tabId = 'terminal:other';
+  dock.inspect(41000);
+  check(getComputedStyle(pane).visibility === 'visible' && !root.querySelector('[data-cp-grip]').hidden,
+    'a different terminal starts at normal height');
+  root.querySelector('[data-cp-control="maximize"]').click();
   dock.dispose();
-  check(near(rect(pane).width, 400) && !row.hasAttribute('data-cp-stack'), 'cleanup');
+  check(near(rect(pane).width, 400) && !row.hasAttribute('data-cp-stack') &&
+    !root.querySelector('[data-cp-bar]') && getComputedStyle(main).visibility === 'visible', 'cleanup');
   // Confirm same-window message delivery in the actual app origin. This
   // test message has no corresponding app action and cannot start a shell.
   await new Promise((resolve, reject) => {
@@ -125,7 +178,7 @@ try {
     window.addEventListener('message', receive);
     window.postMessage({type: 'codex-panel-test'}, location.origin);
   });
-  return 'Same-window messaging, dock, full width, resize, reset, tab changes, manual close, chat switching, retries, new chat, manual mode, compact layout and cleanup.';
+  return 'Same-window messaging, dock, full width, resize, minimize, maximize, restore, reset, tab changes, manual close, chat switching, retries, new chat, manual mode, compact layout and cleanup.';
 } finally {
   dock.dispose();
   host.remove();

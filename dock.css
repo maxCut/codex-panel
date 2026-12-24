@@ -35,23 +35,51 @@
 [data-cp-terminal] > div.absolute > :not(.inset-0.overflow-hidden) {
   display: none !important; /* side-oriented resize handle and shadow */
 }
-[data-cp-grip] {
+/* Keep both panes mounted and measurable so the app retains its session. */
+[data-cp-stack="minimize"] [data-cp-terminal],
+[data-cp-stack="maximize"] > [data-app-shell-main-pane] {
+  position: absolute !important;
+  visibility: hidden !important;
+  interactivity: inert;
+  pointer-events: none !important;
+}
+[data-cp-stack="maximize"] [data-cp-terminal] {
+  flex: 1 1 0 !important;
+  min-height: 0 !important;
+  height: auto !important;
+}
+[data-cp-bar] {
   order: 1;
   position: relative;
+  display: flex;
   flex: none;
-  width: 100%;
-  height: 8px;
-  cursor: ns-resize;
-  touch-action: none;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2px;
+  height: 28px;
+  padding-inline: 12px 6px;
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  box-sizing: border-box;
+  background: var(--color-surface, Canvas);
   user-select: none;
   -webkit-app-region: no-drag;
+}
+[data-cp-bar] > span {
+  margin-inline-end: auto;
+  font-size: 12px;
+  font-weight: 500;
+}
+[data-cp-grip] {
+  position: absolute;
+  inset: 0;
+  cursor: ns-resize;
+  touch-action: none;
   outline-offset: -2px;
-  background: linear-gradient(transparent 3px, color-mix(in srgb, currentColor 18%, transparent) 3px 4px, transparent 4px);
 }
 [data-cp-grip]::after {
   content: "";
   position: absolute;
-  inset: 2px calc(50% - 18px);
+  inset: calc(50% - 2px) calc(50% - 18px);
   background: currentColor;
   opacity: .35;
   border-radius: 3px;
@@ -59,4 +87,55 @@
 [data-cp-grip]:is(:hover,:focus-visible,:active)::after {
   opacity: 1;
   background: var(--color-accent, Highlight);
+}
+[data-cp-control] {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 5px;
+  color: color-mix(in srgb, currentColor 80%, transparent);
+  background: transparent;
+  cursor: pointer;
+  -webkit-app-region: no-drag;
+}
+[data-cp-control]:is(:hover,:focus-visible) {
+  color: inherit;
+  background: color-mix(in srgb, currentColor 10%, transparent);
+}
+[data-cp-control]:focus-visible {
+  outline: 2px solid var(--color-accent, Highlight);
+  outline-offset: -2px;
+}
+[data-cp-control]::before {
+  content: "";
+  width: 11px;
+  height: 10px;
+  box-sizing: border-box;
+  border: 1.25px solid currentColor;
+  border-radius: 2px;
+}
+[data-cp-icon="minimize"]::before {
+  height: 0;
+  border-width: 0 0 1.5px;
+  border-radius: 0;
+  transform: translateY(3px);
+}
+[data-cp-icon="restore"]::before {
+  width: 9px;
+  height: 8px;
+  transform: translate(-1.5px, 1.5px);
+}
+[data-cp-icon="restore"]::after {
+  content: "";
+  position: absolute;
+  width: 8px;
+  height: 7px;
+  border: 1.25px solid currentColor;
+  border-width: 1.25px 1.25px 0 0;
+  border-radius: 0 2px 0 0;
+  transform: translate(1.5px, -1.5px);
 }
